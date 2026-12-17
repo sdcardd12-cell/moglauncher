@@ -26,10 +26,10 @@ import type { JavaInfo, MogSettings, Profile } from "../types/global";
 import {
   formatMb,
   inferPreset,
-  PERFORMANCE_MODS,
   PERFORMANCE_PRESETS,
   planForPreset,
   PRESET_BY_ID,
+  stackForPreset,
   type PresetId,
 } from "../lib/performance";
 import type { Page } from "./Sidebar";
@@ -142,7 +142,7 @@ export default function PerformancePage({
   const targetProfile = target === "global" ? null : profiles.find((p) => p.id === target) ?? null;
   const stackProfile = stackProfiles.find((p) => p.id === stackProfileId) ?? null;
 
-  const stackMods = useMemo(() => PERFORMANCE_MODS.filter((m) => preset.tiers.includes(m.tier)), [preset]);
+  const stackMods = useMemo(() => stackForPreset(preset.id), [preset.id]);
   const stackDone = stackMods.filter((m) => {
     const s = stackRows[m.slug]?.state;
     return s === "done" || s === "skipped";
@@ -206,22 +206,27 @@ export default function PerformancePage({
     };
 
     try {
-      const installedBefore = await window.mog.browse
-        .listInstalled(stackProfile.id, "mod")
-        .catch(() => [] as { filename: string }[]);
-      const installedNames = new Set(installedBefore.map((f) => f.filename));
+      const installedBefore = await Promise.all([
+        window.mog.browse.listInstalled(stackProfile.id, "mod").catch(() => [] as { filename: string }[]),
+        window.mog.browse.listInstalled(stackProfile.id, "shader").catch(() => [] as { filename: string }[]),
+      ]);
+      const installedNames = new Set(installedBefore.flat().map((f) => f.filename));
       let okCount = 0;
       let skipCount = 0;
 
       for (const mod of stackMods) {
         if (stackRun.current !== runId) return;
+        const isShader = mod.projectType === "shader";
+        const category = isShader ? "shader" : "mod";
+        const wantedLoaders = isShader ? ["iris", "optifine"] : ["fabric"];
+        const loaderLabel = isShader ? "Iris" : "Fabric";
         setRow(mod.slug, { state: "installing", detail: "Resolving on Modrinth…" });
         try {
           const page = await window.mog.browse.search(
             mod.slug,
-            "mod",
+            category,
             0,
-            { gameVersion: stackProfile.version, loader: "fabric", sort: "downloads" },
+            { gameVersion: stackProfile.version, loader: isShader ? "iris" : "fabric", sort: "downloads" },
             "modrinth",
           );
           if (stackRun.current !== runId) return;
@@ -231,21 +236,37 @@ export default function PerformancePage({
             page.results[0];
           if (!project) throw new Error("No Modrinth project matched this slug.");
 
-          setRow(mod.slug, { state: "installing", detail: `Finding a Fabric ${stackProfile.version} build…` });
+          setRow(mod.slug, {
+            state: "installing",
+            detail: isShader ? `Finding a ${loaderLabel} shader pack…` : `Finding a ${loaderLabel} ${stackProfile.version} build…`,
+          });
           const versions = await window.mog.browse.getVersions(project.id, "modrinth");
           if (stackRun.current !== runId) return;
           const compatible = versions
-            .filter((v) => v.gameVersions.includes(stackProfile.version) && v.loaders.includes("fabric"))
+            .filter(
+              (v) =>
+                v.gameVersions.includes(stackProfile.version) &&
+                v.loaders.some((l) => wantedLoaders.includes(l)),
+            )
             .sort((a, b) => {
               const typeRank = (t: string) => (t === "release" ? 2 : t === "beta" ? 1 : 0);
               const byType = typeRank(b.versionType) - typeRank(a.versionType);
               return byType !== 0 ? byType : Date.parse(b.datePublished) - Date.parse(a.datePublished);
             });
           const chosen = compatible[0];
-          if (!chosen) throw new Error(`No Fabric ${stackProfile.version} build published yet.`);
+          if (!chosen) {
+            throw new Error(
+              isShader
+                ? `No Iris-compatible build published for this shader yet.`
+                : `No Fabric ${stackProfile.version} build published yet.`,
+            );
+          }
           const file = chosen.files.find((f) => f.primary) ?? chosen.files[0];
           if (!file) throw new Error("Release has no downloadable file.");
           if (installedNames.has(file.filename)) {
+            if (isShader) {
+              await window.mog.instance.setShader(stackProfile.id, file.filename).catch(() => {});
+            }
             setRow(mod.slug, { state: "skipped", detail: `${chosen.versionNumber} is already in this instance.` });
             skipCount += 1;
             continue;
@@ -254,14 +275,23 @@ export default function PerformancePage({
           setRow(mod.slug, { state: "installing", detail: `Downloading ${chosen.versionNumber}…` });
           await window.mog.browse.installFile(
             stackProfile.id,
-            "mod",
+            category,
             file.url,
             file.filename,
             `perf-${mod.slug}`,
           );
+          if (isShader) {
+            // Cinematic ships to look good on first launch: point Iris at the
+            // pack we just installed instead of making the player dig through
+            // Video Settings first.
+            await window.mog.instance.setShader(stackProfile.id, file.filename).catch(() => {});
+          }
           installedNames.add(file.filename);
           okCount += 1;
-          setRow(mod.slug, { state: "done", detail: `${chosen.versionNumber} installed.` });
+          setRow(mod.slug, {
+            state: "done",
+            detail: isShader ? `${chosen.versionNumber} installed & enabled.` : `${chosen.versionNumber} installed.`,
+          });
         } catch (e) {
           if (stackRun.current !== runId) return;
           setRow(mod.slug, {
@@ -277,7 +307,7 @@ export default function PerformancePage({
         kind: okCount > 0 ? "ok" : "error",
         text:
           okCount > 0
-            ? `Installed ${okCount} mod${okCount === 1 ? "" : "s"} into ${stackProfile.name}${skipCount ? ` · ${skipCount} already present` : ""}. The rest launch with your next game start.`
+            ? `Installed ${okCount} item${okCount === 1 ? "" : "s"} into ${stackProfile.name}${skipCount ? ` · ${skipCount} already present` : ""}. They load with your next game start.`
             : skipCount > 0 && skipCount === stackMods.length
               ? `Everything in the ${preset.name} stack is already installed in ${stackProfile.name}.`
               : "Nothing could be installed. Check the row details or try another instance.",
@@ -589,6 +619,9 @@ export default function PerformancePage({
               <p className="mt-2 text-sm leading-relaxed text-zinc-400">
                 These are the Fabric mods that do the heavy lifting behind a {preset.name} setup. The launcher resolves each
                 slug live on Modrinth and installs the newest stable build that matches the instance&apos;s Minecraft version.
+                {preset.shaders
+                  ? " Cinematic also installs Complementary Reimagined and switches Iris to it, so the first launch already has realistic lighting, shadows and water."
+                  : ""}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -675,7 +708,7 @@ export default function PerformancePage({
                   <div className="mt-3 border-t border-border/70 pt-2.5 text-[11px]">
                     {state === "idle" && (
                       <span className="flex items-center gap-1.5 font-semibold text-zinc-500">
-                        <span className="h-1.5 w-1.5 rounded-full bg-zinc-600" /> modrinth.com/mod/{mod.slug}
+                        <span className="h-1.5 w-1.5 rounded-full bg-zinc-600" /> modrinth.com/{mod.projectType === "shader" ? "shader" : "mod"}/{mod.slug}
                       </span>
                     )}
                     {state === "installing" && (

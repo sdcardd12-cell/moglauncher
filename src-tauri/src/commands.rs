@@ -6,7 +6,7 @@
 
 use crate::db::{self, Db};
 use crate::services::{
-    auth as auth_service, content_installer, curseforge as curseforge_service, discord_rpc, instance_manager, launcher as launcher_service,
+    auth as auth_service, content_installer, curseforge as curseforge_service, discord_rpc, instance_manager, instance_tweaks, launcher as launcher_service,
     launcher_import, mining as mining_service, mods_manager, modrinth as modrinth_service, news as news_service,
     profiles as profiles_service, remote, server_ping, skin_manager, versions as versions_service, worlds as worlds_service,
 };
@@ -649,6 +649,21 @@ pub fn instance_update_settings(
 ) -> Result<Profile, String> {
     let conn = db.0.lock().unwrap();
     profiles_service::update_profile_settings(&conn, &id, patch).map_err(|e| e.to_string())
+}
+
+/// Selects the Iris shader pack for an instance (`config/iris.properties`),
+/// or turns custom shaders off when `filename` is null. Used by the
+/// Performance Lab after it installs a shader pack.
+#[tauri::command(async)]
+pub fn instance_set_shader(
+    db: State<'_, Db>,
+    app: AppHandle,
+    profile_id: String,
+    filename: Option<String>,
+) -> Result<(), String> {
+    let settings = conn_settings(&db, &app);
+    let dir = profiles_service::profile_directory(&PathBuf::from(&settings.game_directory), &profile_id);
+    instance_tweaks::set_iris_shader(&dir, filename.as_deref()).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

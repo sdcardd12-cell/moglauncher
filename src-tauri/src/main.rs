@@ -91,6 +91,7 @@ fn main() {
             commands::profiles_open_folder,
             commands::profiles_open_saves_folder,
             commands::instance_update_settings,
+            commands::instance_set_shader,
             commands::instance_repair,
             commands::instance_stats,
             commands::instance_disk_usage,

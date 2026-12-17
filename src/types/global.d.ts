@@ -151,6 +151,9 @@ export interface MogApi {
    * relative to that folder. */
   instance: {
     updateSettings: (id: string, patch: ProfileSettingsPatch) => Promise<Profile>;
+    /** Selects the active Iris shader pack (`config/iris.properties`), or
+     *  turns custom shaders off when `filename` is null. */
+    setShader: (id: string, filename: string | null) => Promise<void>;
     /** Makes the next launch reinstall the game files; mods and worlds stay. */
     repair: (id: string) => Promise<void>;
     stats: (id: string) => Promise<InstanceStats>;

@@ -466,6 +466,8 @@ interface DemoState {
   profiles: Profile[];
   installed: Record<string, Partial<Record<BrowseCategory, InstalledEntry[]>>>;
   mining: Record<string, MiningState>;
+  /** Instance id -> active Iris shader pack filename. */
+  activeShader?: Record<string, string>;
 }
 
 function defaultSettings(): MogSettings {
@@ -1103,6 +1105,19 @@ function buildApi(): MogApi {
         if (patch.javaPath !== undefined) profile.javaPath = patch.javaPath;
         persist();
         return clone(profile);
+      },
+      setShader: async (id, filename) => {
+        profileById(id);
+        const active = (state.activeShader ??= {});
+        if (filename) {
+          if (filename.includes("/") || filename.includes("\\") || filename.includes("..")) {
+            throw new Error(`Invalid shader pack name: ${filename}`);
+          }
+          active[id] = filename;
+        } else {
+          delete active[id];
+        }
+        persist();
       },
       repair: async () => {
         await sleep(350);

@@ -7,6 +7,7 @@ pub mod discord_rpc;
 pub mod fabric_installer;
 pub mod forge_installer;
 pub mod instance_manager;
+pub mod instance_tweaks;
 pub mod java_manager;
 pub mod launcher;
 pub mod launcher_import;

@@ -22,9 +22,12 @@ export interface PerformancePreset {
   bullets: string[];
   /** Which mods in PERFORMANCE_MODS this preset recommends installing. */
   tiers: ModTier[];
+  /** Whether the stack also installs and selects a shader pack (Iris). */
+  shaders: boolean;
 }
 
 export type ModTier = "essential" | "visual";
+export type ModProjectType = "mod" | "shader";
 
 export const PERFORMANCE_PRESETS: PerformancePreset[] = [
   {
@@ -50,6 +53,7 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
       "Minimises the launcher while you play",
     ],
     tiers: ["essential"],
+    shaders: false,
   },
   {
     id: "balanced",
@@ -71,9 +75,10 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
       "2-4 GB heap sized to your RAM",
       "1280 × 720 window",
       "G1 tuned for 50 ms pauses and fewer full GCs",
-      "Full essential performance stack",
+      "Full essential performance stack + Fabric API",
     ],
     tiers: ["essential"],
+    shaders: false,
   },
   {
     id: "turbo",
@@ -95,9 +100,10 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
       "3-6 GB heap with a bigger young generation",
       "1920 × 1080 fullscreen",
       "40 ms pause target + pre-touched heap",
-      "Iris included for optional shaders",
+      "Iris included - pick any shader pack in game",
     ],
     tiers: ["essential", "visual"],
+    shaders: false,
   },
   {
     id: "cinematic",
@@ -119,9 +125,10 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
       "Up to 8 GB heap, leaving 2 GB+ to the OS",
       "2560 × 1440 fullscreen",
       "35 ms pause target with larger G1 regions",
-      "Iris + Sodium Extra for shader tuning",
+      "Iris + Complementary Reimagined installed and enabled",
     ],
     tiers: ["essential", "visual"],
+    shaders: true,
   },
 ];
 
@@ -135,6 +142,9 @@ export interface ModRecommendation {
   role: string;
   why: string;
   tier: ModTier;
+  /** Modrinth project type; shader packs install into `shaderpacks/` and use
+   *  the `iris` loader instead of `fabric`. Defaults to "mod". */
+  projectType?: ModProjectType;
   /** Tailwind-friendly accent for the card glyph. */
   tint: string;
 }
@@ -142,8 +152,18 @@ export interface ModRecommendation {
 /**
  * Curated Modrinth projects. Slugs are the stable Modrinth project slugs -
  * installs resolve them live so the newest 1.21.x build is always picked.
+ * Order matters: dependencies (Fabric API -> everything, Sodium -> Iris and
+ * Sodium Extra) come first so the instance is never left half-wired.
  */
 export const PERFORMANCE_MODS: ModRecommendation[] = [
+  {
+    slug: "fabric-api",
+    name: "Fabric API",
+    role: "Foundation",
+    why: "The shared hooks every Fabric mod builds on. EntityCulling and most mods you add later won't load without it.",
+    tier: "essential",
+    tint: "#dbb68f",
+  },
   {
     slug: "sodium",
     name: "Sodium",
@@ -208,7 +228,25 @@ export const PERFORMANCE_MODS: ModRecommendation[] = [
     tier: "visual",
     tint: "#60a5fa",
   },
+  {
+    slug: "complementary-reimagined",
+    name: "Complementary Reimagined",
+    role: "Shader pack",
+    why: "The realistic shader pack Cinematic enables: soft shadows, water reflections, atmospheric fog and bloom - while staying one of the best-optimised packs for Iris.",
+    tier: "visual",
+    projectType: "shader",
+    tint: "#fbbf24",
+  },
 ];
+
+/** The subset of PERFORMANCE_MODS a preset installs. Shader packs only ride
+ *  along when the preset opts into shaders (Cinematic). */
+export function stackForPreset(presetId: PresetId): ModRecommendation[] {
+  const preset = PRESET_BY_ID[presetId];
+  return PERFORMANCE_MODS.filter(
+    (m) => preset.tiers.includes(m.tier) && (m.projectType !== "shader" || preset.shaders),
+  );
+}
 
 export interface PerformancePlan {
   preset: PresetId;
