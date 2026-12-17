@@ -184,7 +184,30 @@ poll with `locator`/`waitForTimeout` instead.
 
 ## 8. Playtest results
 
-_See section appended below — updated after each real-game run._
+Real-game runs of the debug build (`--playtest`) on the Intel i5 / 8 GB macOS dev
+machine, 18 Dec 2026:
+
+1. **Vanilla + Fabric 1.21.1** (offline user `MogTester`, 1792 MB heap): the
+   launcher downloaded the Mojang Java 21 runtime (141 files), 71 libraries and
+   3913 assets, installed the Fabric loader, started Minecraft, reached the
+   title screen, ran 180 s and exited cleanly (`process exited with code 0`).
+   Only 3 benign warnings (no errors).
+2. **Modded 1.21.1** with the Performance Lab stack + Ironbound + shaders:
+   `fabric-api 0.116.19`, `sodium 0.8.15`, `lithium 0.15.4`, `ferritecore 7.0.3`,
+   `immediatelyfast 1.6.15`, `entityculling 1.12.3`, `modernfix 5.25.1`,
+   `iris 1.8.14-beta.1`, `sodium-extra 0.9.7`, `ironbound 0.1.0` — 69 mods total,
+   zero conflicts. Complementary Reimagined r5.10.1 was selected in
+   `iris.properties` and its shader programs compiled/linked on the Intel Iris
+   Plus 640 iGPU; title screen in ~40 s; 240 s run; clean exit 0.
+   - Known cosmetic warnings: the multi-version shader pack logs unresolved
+     uniforms (`BIOME_PALE_GARDEN`, `BIOME_SULFUR_CAVES`, `BIOME_ICE_CAVES`,
+     `endFlashIntensity`) on 1.21.1, where those exist only in newer Minecraft
+     versions. Iris continues and renders; not a launcher bug.
+
+Not yet exercised: entering a world (mining, inventory, Ironbound vein mining
+in-game) — world creation/playing isn't automatable headlessly without input
+automation. Suggested next step: a Fabric GameTest or a manual in-world check
+with `/give` + a placed ore vein.
 
 ## 9. Known gaps / roadmap
 
