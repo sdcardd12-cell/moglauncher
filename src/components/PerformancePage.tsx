@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Clipboard,
+  Flame,
   Cpu,
   Gauge,
   Info,
@@ -47,6 +48,7 @@ const PRESET_ICONS: Record<PresetId, typeof Gauge> = {
   balanced: Gauge,
   turbo: Zap,
   cinematic: Sparkles,
+  ironbound: Flame,
 };
 
 type StackState = "idle" | "installing" | "done" | "skipped" | "error";

@@ -8,8 +8,9 @@
 **MogCraft** is an ecosystem: **MogLauncher** (a desktop Minecraft: Java Edition
 launcher, Windows + macOS) plus a curated in-game stack — the **Performance Lab**
 (Fabric optimization mods, Iris shaders, tuned JVM/`options.txt`) and the
-first-party **Ironbound** vein-mining mod. Android (FoldCraftLauncher-style) is a
-future step; the repo currently ships desktop only.
+**Ironbound** max-FPS Performance Lab tier. (A first-party vein-mining Fabric mod also
+lives in the repo, but its page is hidden from the UI - see section 5.) Android
+(FoldCraftLauncher-style) is a future step; the repo currently ships desktop only.
 
 - Repository: <https://github.com/sdcardd12-cell/moglauncher> (public, branch `main`)
 - App identifier: `craft.mog.launcher`
@@ -83,7 +84,7 @@ news, social links) are empty.
 
 ## 4. Performance Lab — how "faster and better looking" actually works
 
-1. **Preset cards** (Potato / Balanced / Turbo / Cinematic) -> `planForPreset()`
+1. **Preset cards** (Potato / Balanced / Turbo / Cinematic / Ironbound) -> `planForPreset()`
    in `src/lib/performance.ts` computes heap bounds from real RAM, a safe
    ceiling (leaves >= 2 GB / 38% to the OS), window size, fullscreen, launch
    behavior and tuned G1 flags.
@@ -113,7 +114,12 @@ news, social links) are empty.
 Honesty note (keep it): no launcher can promise a fixed FPS multiplier; copy
 in the UI/README says gains depend on hardware.
 
-## 5. Ironbound mod
+## 5. Ironbound mining mod (parked)
+
+The name **Ironbound** now belongs to the max-FPS Performance Lab tier. The old
+vein-mining module is hidden from the UI (sidebar entry, page and promo card
+removed) but its code, commands, tests and bundled jar stay in the repo - bring
+it back by re-adding a nav entry and the `<PageSlot>` in `App.tsx`.
 
 - Source `mods/ironbound/` (Fabric 1.21.1, `fabric.mod.json` id `ironbound`,
   version 0.1.0). Build with JDK 21 + Gradle 8.x:
@@ -237,6 +243,9 @@ placed ore vein.
   world, shader pack compatibility sweep (BSL, Complementary Unbound, MakeUp),
   modpack (.mrpack) install end-to-end test, Forge live test, Windows VM smoke
   test of the NSIS installer, then Android exploration.
+- **Ironbound rebrand (done, 18 Dec 2026)** - "Ironbound" now means the max-FPS
+  tier in the Performance Lab, not the mining mod. The mining page is hidden
+  from the UI at the owner's request; the code stays parked (section 5).
 - **We3Bros (planned, hidden group panel)** - the owner and two friends run a
   35+ mod Cobblemon server on Aternos and want a private group area:
   - Secret unlock (a passphrase in Settings or a hidden gesture) reveals the

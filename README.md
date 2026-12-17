@@ -10,7 +10,7 @@
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%C2%B7%20macOS%20%C2%B7%20Android%20(planned)-4ade80?style=flat-square)](#-building-from-source)
 [![Local-first](https://img.shields.io/badge/telemetry-none-4ade80?style=flat-square)](NOTICE)
 
-[Features](#-features) · [Ironbound](#-ironbound--mining-system) · [Performance Lab](#-performance-lab) · [Building](#%EF%B8%8F-building-from-source) · [Contributing](CONTRIBUTING.md)
+[Features](#-features) · [Performance Lab](#-performance-lab) · [Building](#%EF%B8%8F-building-from-source) · [Contributing](CONTRIBUTING.md)
 
 </div>
 
@@ -18,9 +18,9 @@
 
 MogLauncher is the desktop launcher at the heart of the **MogCraft** ecosystem. It is a
 local-first, MIT-licensed fork of [Amethyst Launcher](https://github.com/3aiya/amethyst-launcher)
-with a rebuilt visual identity and two first-party additions on top: **Ironbound**, a
-fully tunable vein-mining system, and the **Performance Lab**, which turns a machine's
-real RAM and Java runtime into a concrete launch plan and mod stack.
+with a rebuilt visual identity and a first-party **Performance Lab** on top, which
+turns a machine's real RAM and Java runtime into a concrete launch plan, in-game
+graphics profile and mod stack - including **Ironbound**, our max-FPS tier.
 
 ## ✨ Features
 
@@ -29,12 +29,11 @@ real RAM and Java runtime into a concrete launch plan and mod stack.
   worlds, screenshots and files per instance.
 - 🔍 **Content browser** — search and install mods, modpacks, resource packs, shaders
   and datapacks from Modrinth and CurseForge.
-- ⛏️ **Ironbound (Mining)** — first-party mining module: connected-ore vein mining with
-  honest durability cost, deepslate bonus wear, extra iron yield, an ore magnet, a live
-  vein simulator, and per-instance config saved to `config/ironbound.json`.
-- ⚡ **Performance Lab** — four presets (Potato, Balanced, Turbo, Cinematic) that plan
-  heap size, JVM flags, resolution, fullscreen and launch behaviour against the RAM your
-  machine actually has, and install the matching Fabric optimization stack from Modrinth.
+- ⚡ **Performance Lab** — five presets (Potato, Balanced, Turbo, Cinematic, Ironbound)
+  that plan heap size, JVM flags, resolution, fullscreen and launch behaviour against the
+  RAM your machine actually has, tune the in-game graphics settings, and install the
+  matching Fabric optimization stack from Modrinth. **Ironbound** is our max-FPS tier:
+  small G1 regions, fast graphics, no shaders.
 - 🖼️ **Skins** — 3D skin viewer, uploads, offline copies and capes.
 - 🎨 **Theming** — Ember (default), Daylight, Frost and Verdant themes, custom accent
   colour, UI scale and reduced motion.
@@ -42,27 +41,6 @@ real RAM and Java runtime into a concrete launch plan and mod stack.
   self-updater. Microsoft sign-in talks directly to Microsoft; offline mode works for
   singleplayer and servers that allow it.
 - 📦 **Clean importing** — bring instances over from other launchers.
-
-## ⛏ Ironbound — mining system
-
-Ironbound ships as a launcher page plus a companion Fabric mod for Minecraft **1.21.1**
-(source in [`mods/ironbound`](mods/ironbound)). The launcher writes
-`<instance>/config/ironbound.json`, copies `ironbound-0.1.0.jar` into the instance's
-`mods/` folder, and the mod reads the same JSON on world load — so every slider on the
-Mining page changes the rules in game.
-
-| Setting | Range | What it does |
-| --- | --- | --- |
-| Vein mining | on/off | Break a whole connected ore vein with one strike |
-| Max vein size | 2–64 | Hard cap on blocks broken per vein |
-| Durability per block | 0–4 | Tool wear per extra block mined |
-| Deepslate bonus durability | 0–4 | Extra wear when the vein runs through deepslate |
-| Extra iron chance | 0–100% | Chance for bonus raw iron from iron veins |
-| Magnet radius | 0–8 | Pulls nearby drops toward you |
-| Sneak disables | on/off | Sneak while mining to break a single block |
-
-The Mining page includes a live vein simulator (`estimateVein`) that flood-fills a
-sample ore chunk and shows blocks, durability and expected drops before you launch.
 
 ## ⚡ Performance Lab
 
@@ -72,6 +50,7 @@ Pick a preset card; the lab computes a plan from your detected RAM and Java runt
 - **Balanced** — default sweet spot for 8 GB machines.
 - **Turbo** — more heap, aggressive JVM flags, optimized Fabric stack.
 - **Cinematic** — largest heap, shaders (Iris) and visual mods enabled.
+- **Ironbound** — maximum FPS: leanest heap, short GC pauses, smallest view, no shaders.
 
 Apply the plan to the global defaults or override a single instance. Applying a plan
 also writes a matching in-game graphics profile into the instance's `options.txt`
@@ -89,11 +68,11 @@ shader pack for the visual presets. Cinematic also points Iris at the shader pac
 
 ## 🖼 Screenshots
 
-| Home | Ironbound |
+| Home | Performance Lab |
 | --- | --- |
-| ![Home](docs/screenshots/home.png) | ![Ironbound](docs/screenshots/ironbound.png) |
-| **Performance Lab** | **Settings** |
-| ![Performance Lab](docs/screenshots/performance.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Home](docs/screenshots/home.png) | ![Performance Lab](docs/screenshots/performance.png) |
+| **Settings** | |
+| ![Settings](docs/screenshots/settings.png) | |
 
 ## 🚀 Getting started
 
@@ -139,28 +118,15 @@ npm run build:vite
 | `MOG_DISCORD_CLIENT_ID` | Discord application id for Rich Presence (off unless set) |
 | `CURSEFORGE_API_KEY` | Official CurseForge API key (falls back to public mirror) |
 
-### Build the Ironbound mod
-
-Requires JDK 21 and Gradle 8.x. The prebuilt JAR is committed under
-`src-tauri/resources/ironbound/` so launcher builds work without a JDK:
-
-```bash
-cd mods/ironbound
-gradle build --no-daemon
-cp build/libs/ironbound-0.1.0.jar ../../src-tauri/resources/ironbound/
-```
-
 ## 📁 Project layout
 
 ```
 src/                  React + TypeScript frontend
   components/         Pages and UI (Play, Library, Browse, Mining, Performance, Skins, Settings)
-  lib/                Bridges (Tauri + browser demo), Ironbound, performance, legal, appearance
+  lib/                Bridges (Tauri + browser demo), performance, legal, appearance
 shared/ipc-types.ts   Shared IPC contract mirrored in src-tauri/src/types.rs
 src-tauri/            Rust backend (Tauri 2): launcher core, commands, services
   src/services/       mining.rs, profiles.rs, modrinth.rs, auth.rs, config.rs, ...
-  resources/ironbound/ Bundled ironbound-<version>.jar
-mods/ironbound/       Fabric 1.21.1 mod source (vein mining gameplay)
 docs/HANDOFF.md       Engineering handoff: architecture, commands, playtest harness, roadmap
 .github/workflows/    Release builds for Windows and macOS
 ```
@@ -182,5 +148,5 @@ See [docs/HANDOFF.md](docs/HANDOFF.md) for the full engineering handoff.
 
 MogLauncher is **MIT** licensed — see [LICENSE](LICENSE) and [NOTICE](NOTICE). It is
 forked from MIT-licensed Amethyst Launcher (`0fcd7dc`); the original copyright notice is
-preserved. All MogCraft branding, artwork, Ironbound and Performance Lab code are
+preserved. All MogCraft branding, artwork and Performance Lab code are
 original work. Not affiliated with Mojang AB or Microsoft.

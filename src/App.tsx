@@ -7,7 +7,6 @@ import PlayPage from "./components/PlayPage";
 import LibraryPage from "./components/LibraryPage";
 import InstancePage from "./components/instance/InstancePage";
 import BrowsePage from "./components/BrowsePage";
-import MiningPage from "./components/MiningPage";
 import PerformancePage from "./components/PerformancePage";
 import SkinsPage from "./components/SkinsPage";
 import SettingsPage from "./components/SettingsPage";
@@ -170,7 +169,7 @@ export default function App() {
     // Play, Library, Ironbound and Performance all read the instance list
     // (last played, installed state, mod counts), so keep it fresh while any
     // of them is on screen.
-    if (page !== "library" && page !== "play" && page !== "mining" && page !== "performance") return;
+    if (page !== "library" && page !== "play" && page !== "performance") return;
     refreshProfiles();
     const interval = setInterval(refreshProfiles, 2000);
     return () => clearInterval(interval);
@@ -527,13 +526,6 @@ export default function App() {
           </PageSlot>
           <PageSlot active={shownPage === "browse"}>
             <BrowsePage profiles={profiles} onProfilesChanged={refreshProfiles} />
-          </PageSlot>
-          <PageSlot active={shownPage === "mining"}>
-            <MiningPage
-              profiles={profiles}
-              onProfilesChanged={refreshProfiles}
-              onNavigate={navigate}
-            />
           </PageSlot>
           <PageSlot active={shownPage === "performance"}>
             <PerformancePage

@@ -5,13 +5,10 @@ import {
   Settings as SettingsIcon,
   Terminal,
   Library,
-  Pickaxe,
   Gauge,
-  ArrowUpRight,
-  Flame,
 } from "lucide-react";
 
-export type Page = "play" | "library" | "browse" | "mining" | "performance" | "skins" | "settings";
+export type Page = "play" | "library" | "browse" | "performance" | "skins" | "settings";
 
 const NAV_SECTIONS: {
   label: string;
@@ -28,7 +25,6 @@ const NAV_SECTIONS: {
   {
     label: "MogCraft",
     items: [
-      { id: "mining", label: "Ironbound", icon: Pickaxe, badge: "NEW" },
       { id: "performance", label: "Performance", icon: Gauge },
       { id: "skins", label: "Skins", icon: Palette },
     ],
@@ -86,38 +82,6 @@ export default function Sidebar({ currentPage, onNavigate, logsOpen, onToggleLog
           </div>
         ))}
 
-        {/* Ironbound field note */}
-        <button
-          onClick={() => onNavigate("mining")}
-          className="group relative mt-6 block w-full overflow-hidden rounded-2xl border border-accent/25 bg-bg-card p-3.5 text-left transition-colors hover:border-accent/50"
-          style={{
-            background:
-              "linear-gradient(135deg, color-mix(in srgb, var(--color-accent) 16%, var(--color-bg-card)) 0%, var(--color-bg-card) 55%, color-mix(in srgb, var(--color-accent) 6%, var(--color-bg-card)) 100%)",
-          }}
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-accent/20 blur-2xl"
-          />
-          <div className="relative flex items-center justify-between">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent/15 text-accent">
-              <Flame size={15} />
-            </span>
-            <ArrowUpRight
-              size={14}
-              className="text-zinc-600 transition-colors group-hover:text-accent"
-            />
-          </div>
-          <p className="relative mt-3 text-[10px] font-bold uppercase tracking-[0.18em] text-accent">
-            First-party module
-          </p>
-          <p className="relative mt-1 font-pixel text-[10px] leading-relaxed text-zinc-100">
-            Ironbound
-          </p>
-          <p className="relative mt-1.5 text-[11px] leading-relaxed text-zinc-500">
-            Vein mining, smarter iron and a deeper mining loop.
-          </p>
-        </button>
       </div>
 
       <div className="mt-3 border-t border-border/70 pt-2">

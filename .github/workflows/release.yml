@@ -81,7 +81,7 @@ jobs:
             MogLauncher ${{ github.ref_name }} — MogCraft's fast, sharp launcher for Minecraft: Java Edition.
 
             **Highlights**
-            - Ironbound mining module (vein mining, durability rules, extra iron, ore magnet, live simulator)
+            - Performance Lab with five tiers - including Ironbound, our max-FPS variant
             - Performance Lab (Potato / Balanced / Turbo / Cinematic plans + Modrinth optimization stack)
             - Ember, Daylight, Frost and Verdant themes; local-first with no telemetry
 

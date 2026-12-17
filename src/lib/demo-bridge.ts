@@ -1155,7 +1155,7 @@ function buildApi(): MogApi {
       },
       applyGraphics: async (id, preset) => {
         profileById(id);
-        if (!["potato", "balanced", "turbo", "cinematic"].includes(preset)) {
+        if (!["potato", "balanced", "turbo", "cinematic", "ironbound"].includes(preset)) {
           throw new Error(`Unknown performance preset: ${preset}`);
         }
         (state.graphics ??= {})[id] = preset;

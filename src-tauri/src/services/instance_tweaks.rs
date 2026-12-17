@@ -140,6 +140,18 @@ fn graphics_values(preset: &str) -> Result<Vec<(&'static str, &'static str)>> {
             ("maxFps", "120"),
             ("enableVsync", "true"),
         ],
+        "ironbound" => vec![
+            ("graphicsMode", "0"),
+            ("renderDistance", "6"),
+            ("simulationDistance", "6"),
+            ("entityDistanceScaling", "0.5"),
+            ("particles", "2"),
+            ("ao", "false"),
+            ("entityShadows", "false"),
+            ("mipmapLevels", "0"),
+            ("maxFps", "260"),
+            ("enableVsync", "false"),
+        ],
         other => bail!("Unknown performance preset: {other}"),
     })
 }

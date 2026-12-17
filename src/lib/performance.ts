@@ -1,6 +1,6 @@
 import type { LaunchBehavior } from "../../shared/ipc-types";
 
-export type PresetId = "potato" | "balanced" | "turbo" | "cinematic";
+export type PresetId = "potato" | "balanced" | "turbo" | "cinematic" | "ironbound";
 
 export interface PerformancePreset {
   id: PresetId;
@@ -133,6 +133,32 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
     ],
     tiers: ["essential", "visual"],
     shaders: true,
+  },
+  {
+    id: "ironbound",
+    name: "Ironbound",
+    kicker: "Maximum frames",
+    description:
+      "Our own max-FPS variant: for competitive play, PvP and anyone who wants the frame counter maxed. The leanest heap that still avoids stutter, small G1 regions for the shortest pauses, and every in-game visual knob that costs frames turned off. Essential mods only - no shaders.",
+    ramShare: 0.25,
+    ramMin: 2048,
+    ramMax: 3072,
+    width: 1280,
+    height: 720,
+    fullscreen: false,
+    launchBehavior: "minimize",
+    jvmArgs:
+      "-XX:+UseG1GC -XX:MaxGCPauseMillis=30 -XX:G1NewSizePercent=30 -XX:G1MaxNewSizePercent=45 -XX:G1HeapRegionSize=4M -XX:G1ReservePercent=20 -XX:MaxTenuringThreshold=1 -XX:SurvivorRatio=32 -XX:+PerfDisableSharedMem -XX:+AlwaysPreTouch",
+    tradeoff: "Maximum FPS and lowest latency · visuals cut to the bone",
+    bullets: [
+      "2-3 GB heap, 4 MB G1 regions, 30 ms pause target",
+      "1280 × 720 window - fewer pixels, more frames",
+      "In-game: fast graphics, 6-chunk view, no particles, shadows or mipmaps, FPS uncapped",
+      "Essential mods only - Iris and shader packs left out",
+      "Minimises the launcher while you play",
+    ],
+    tiers: ["essential"],
+    shaders: false,
   },
 ];
 
@@ -330,6 +356,7 @@ export function inferPreset(ramMaxMb: number, ramMinMb: number, jvmArgs: string)
   if (exact) return exact.id;
   if (!args) return null;
   if (/G1HeapRegionSize=32M|G1NewSizePercent=35/.test(args) && ramMaxMb >= 4096) return "cinematic";
+  if (/G1HeapRegionSize=4M/.test(args) && ramMaxMb <= 3072) return "ironbound";
   if (/G1MaxNewSizePercent=40|AlwaysPreTouch/.test(args) && ramMaxMb >= 3072) return "turbo";
   if (/G1ReservePercent=20/.test(args)) return "balanced";
   if (/DisableExplicitGC/.test(args) || ramMaxMb <= 2048) return "potato";
