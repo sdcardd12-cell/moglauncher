@@ -142,7 +142,7 @@ export default function PerformancePage({
   const targetProfile = target === "global" ? null : profiles.find((p) => p.id === target) ?? null;
   const stackProfile = stackProfiles.find((p) => p.id === stackProfileId) ?? null;
 
-  const stackMods = useMemo(() => stackForPreset(preset.id), [preset.id]);
+  const stackMods = useMemo(() => stackForPreset(preset.id, total), [preset.id, total]);
   const stackDone = stackMods.filter((m) => {
     const s = stackRows[m.slug]?.state;
     return s === "done" || s === "skipped";
@@ -511,8 +511,9 @@ export default function PerformancePage({
               <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3 py-2.5 text-[11px] leading-relaxed text-amber-300">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                 Shader packs are the heaviest thing here, and this machine reports {formatMb(total)} of RAM - likely
-                integrated graphics. If the game stutters or the screen freezes on Cinematic, fall back to Turbo
-                (Iris stays installed, shaders off) or a lightweight pack such as MakeUp Ultra Fast.
+                integrated graphics. Cinematic installs the lightweight MakeUp Ultra Fast pack here instead of the
+                heavier Complementary Reimagined. If the game still stutters or the screen freezes, fall back to
+                Turbo - Iris stays installed with shaders off.
               </p>
             )}
 

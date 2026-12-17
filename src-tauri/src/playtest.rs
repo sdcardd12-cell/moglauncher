@@ -28,10 +28,12 @@ struct Options {
     graphics: Option<String>,
     /// `singleplayer:<level>` or `multiplayer:<host[:port]>` quick play.
     quick_play: Option<String>,
+    /// Overrides the launcher JVM args (what Performance Lab presets write).
+    jvm_args: Option<String>,
 }
 
 fn usage() -> &'static str {
-    "Usage: moglauncher --playtest --dir <app-data-dir> [--version 1.21.1] [--loader fabric|vanilla|forge] [--user MogTester] [--ram 2048] [--seconds 40] [--shader <pack.zip>] [--graphics potato|balanced|turbo|cinematic] [--quick-play singleplayer:<level>|multiplayer:<host>]"
+    "Usage: moglauncher --playtest --dir <app-data-dir> [--version 1.21.1] [--loader fabric|vanilla|forge] [--user MogTester] [--ram 2048] [--seconds 40] [--shader <pack.zip>] [--graphics potato|balanced|turbo|cinematic] [--quick-play singleplayer:<level>|multiplayer:<host>] [--jvm-args \"<flags>\"]"
 }
 
 fn parse_args(args: &[String]) -> Result<Options> {
@@ -45,6 +47,7 @@ fn parse_args(args: &[String]) -> Result<Options> {
         shader: None,
         graphics: None,
         quick_play: None,
+        jvm_args: None,
     };
     let mut i = 0;
     while i < args.len() {
@@ -70,6 +73,7 @@ fn parse_args(args: &[String]) -> Result<Options> {
             "--shader" => opts.shader = Some(value()?),
             "--graphics" => opts.graphics = Some(value()?),
             "--quick-play" => opts.quick_play = Some(value()?),
+            "--jvm-args" => opts.jvm_args = Some(value()?),
             "-h" | "--help" => return Err(anyhow!("{}", usage())),
             other => return Err(anyhow!("Unknown argument {other}.\n{}", usage())),
         }
@@ -146,6 +150,10 @@ async fn run_async(opts: Options) -> Result<()> {
         if settings.ram_max_mb != opts.ram_mb {
             settings.ram_max_mb = opts.ram_mb;
             settings.ram_min_mb = settings.ram_min_mb.min(opts.ram_mb);
+            changed = true;
+        }
+        if let Some(args) = &opts.jvm_args {
+            settings.jvm_args = args.clone();
             changed = true;
         }
         if changed {

@@ -128,7 +128,7 @@ export const PERFORMANCE_PRESETS: PerformancePreset[] = [
       "Up to 8 GB heap, leaving 2 GB+ to the OS",
       "2560 × 1440 fullscreen",
       "35 ms pause target with larger G1 regions",
-      "Iris + Complementary Reimagined installed and enabled",
+      "Iris + a shader pack installed and enabled (lightweight pack on 8 GB machines)",
       "In-game: 16-chunk view, fancy graphics, shadows + smooth lighting, 120 FPS cap",
     ],
     tiers: ["essential", "visual"],
@@ -149,6 +149,11 @@ export interface ModRecommendation {
   /** Modrinth project type; shader packs install into `shaderpacks/` and use
    *  the `iris` loader instead of `fabric`. Defaults to "mod". */
   projectType?: ModProjectType;
+  /** Shader packs only: which machines the pack suits. "low" survives
+   *  integrated graphics (8 GB or less), "high" wants a dedicated GPU.
+   *  Verified on an Intel Iris Plus 640: Complementary reset the driver,
+   *  MakeUp Ultra Fast ran a full 2-minute session. */
+  hardware?: "low" | "high";
   /** Tailwind-friendly accent for the card glyph. */
   tint: string;
 }
@@ -236,20 +241,38 @@ export const PERFORMANCE_MODS: ModRecommendation[] = [
     slug: "complementary-reimagined",
     name: "Complementary Reimagined",
     role: "Shader pack",
-    why: "The realistic shader pack Cinematic enables: soft shadows, water reflections, atmospheric fog and bloom - while staying one of the best-optimised packs for Iris.",
+    why: "The realistic shader pack Cinematic enables on capable GPUs: soft shadows, water reflections, atmospheric fog and bloom - while staying one of the best-optimised packs for Iris.",
     tier: "visual",
     projectType: "shader",
+    hardware: "high",
     tint: "#fbbf24",
+  },
+  {
+    slug: "makeup-ultra-fast-shaders",
+    name: "MakeUp Ultra Fast",
+    role: "Shader pack",
+    why: "The lightweight pack Cinematic picks on 8 GB machines: soft shadows, waving plants and warm lighting at a fraction of the GPU cost - verified to run on Intel integrated graphics where heavier packs reset the driver.",
+    tier: "visual",
+    projectType: "shader",
+    hardware: "low",
+    tint: "#fda4af",
   },
 ];
 
 /** The subset of PERFORMANCE_MODS a preset installs. Shader packs only ride
- *  along when the preset opts into shaders (Cinematic). */
-export function stackForPreset(presetId: PresetId): ModRecommendation[] {
+ *  along when the preset opts into shaders (Cinematic), and the pack is
+ *  chosen for the machine: lightweight on 8 GB / integrated graphics, the
+ *  full pack on bigger systems. Unknown RAM keeps the full pack. */
+export function stackForPreset(presetId: PresetId, totalMemoryMb?: number): ModRecommendation[] {
   const preset = PRESET_BY_ID[presetId];
-  return PERFORMANCE_MODS.filter(
-    (m) => preset.tiers.includes(m.tier) && (m.projectType !== "shader" || preset.shaders),
-  );
+  const lowEnd = totalMemoryMb !== undefined && totalMemoryMb > 0 && totalMemoryMb <= 8192;
+  return PERFORMANCE_MODS.filter((m) => {
+    if (!preset.tiers.includes(m.tier)) return false;
+    if (m.projectType !== "shader") return true;
+    if (!preset.shaders) return false;
+    if (!m.hardware) return true;
+    return lowEnd ? m.hardware === "low" : m.hardware === "high";
+  });
 }
 
 export interface PerformancePlan {
