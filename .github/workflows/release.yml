@@ -19,9 +19,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # macOS: universal .dmg + .app bundle
+          # macOS: universal .dmg (runs on both Apple Silicon and Intel)
           - platform: macos-latest
-            args: "--bundles dmg"
+            args: "--target universal-apple-darwin --bundles dmg"
           # Windows: NSIS .exe installer
           - platform: windows-latest
             args: "--bundles nsis"
@@ -39,6 +39,10 @@ jobs:
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+
+      - name: Add macOS universal targets
+        if: matrix.platform == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
 
       - name: Cache Rust build
         uses: swatinem/rust-cache@v2
@@ -82,7 +86,7 @@ jobs:
             - Ember, Daylight, Frost and Verdant themes; local-first with no telemetry
 
             Windows: download the NSIS `.exe` installer.
-            macOS: download the `.dmg` (unsigned community build — right-click → Open on first launch).
+            macOS: download the universal `.dmg` — runs on both Apple Silicon and Intel (unsigned community build, right-click → Open on first launch).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
