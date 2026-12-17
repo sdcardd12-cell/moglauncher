@@ -313,16 +313,19 @@ export default function App() {
     setPlayProgress(null);
     setStatus("Starting...");
     clearLogs();
-    await updateSettings({ selectedVersion: versionToPlay, selectedLoader: loaderToPlay });
     const loaderLabel = loaderToPlay === "vanilla" ? "" : ` ${loaderToPlay[0].toUpperCase()}${loaderToPlay.slice(1)}`;
     gameTask.current = {
       title: `Minecraft ${versionToPlay}${loaderLabel}`,
       showAfter: Date.now() + GAME_TASK_DELAY_MS,
     };
     try {
+      await updateSettings({ selectedVersion: versionToPlay, selectedLoader: loaderToPlay });
       await window.mog.play.installAndLaunch(versionToPlay, loaderToPlay, quickPlay, profileId, serverMods);
       if (getTask(GAME_TASK_ID)?.state === "active") completeTask(GAME_TASK_ID, "Installed - launching");
       setGameRunning(true);
+      // The game process is up: STOP takes over from here. Clearing busy now
+      // means a missed close event can never leave the bar stuck on WORKING.
+      setBusy(false);
       refreshProfiles();
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
@@ -336,7 +339,15 @@ export default function App() {
   }
 
   async function handleStop() {
-    await window.mog.play.stop();
+    const stopped = await window.mog.play.stop();
+    // Nothing was actually running: either the install is still going
+    // (busy - it can't be cancelled yet) or the game already exited and we
+    // missed the close event. Reset the stale STOP state in the latter case.
+    if (!stopped && !busy) {
+      setGameRunning(false);
+      setPlayProgress(null);
+      setStatus("Minecraft is not running.");
+    }
   }
 
   function handlePlayServer(server: ServerConfig) {

@@ -64,6 +64,13 @@ export default function BottomBar({
   const [versionPickerOpen, setVersionPickerOpen] = useState(false);
   const progress = usePlayProgress();
   const percent = progress && progress.total > 0 ? Math.min(100, (progress.task / progress.total) * 100) : 0;
+  // While an install runs, say what it's doing instead of a bare WORKING -
+  // first launches download hundreds of MB and deserve an honest label.
+  const PHASE_LABELS: Record<string, string> = { java: "JAVA", libraries: "LIBS", assets: "ASSETS" };
+  const busyLabel =
+    progress && progress.total > 0
+      ? `${PHASE_LABELS[progress.phase] ?? progress.phase.toUpperCase()} ${Math.round(percent)}%`
+      : "WORKING";
 
   return (
     <div className="relative shrink-0">
@@ -160,7 +167,7 @@ export default function BottomBar({
             className="pixel-button flex h-14 items-center justify-center gap-3 rounded-xl bg-accent px-16 text-accent-fg hover:bg-accent-hover disabled:cursor-not-allowed"
           >
             {busy && <Loader2 size={20} className="animate-spin" />}
-            <span className="font-pixel text-[15px] tracking-wide">{busy ? "WORKING" : "PLAY"}</span>
+            <span className="font-pixel text-[15px] tracking-wide">{busy ? busyLabel : "PLAY"}</span>
           </motion.button>
         )}
 
