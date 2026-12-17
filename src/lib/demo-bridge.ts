@@ -980,7 +980,26 @@ function buildApi(): MogApi {
       },
     },
     importer: {
-      scan: async () => [],
+      // Browser preview: nothing exists on disk, so show one believable
+      // instance per source to exercise the import UI end to end.
+      scan: async (source) =>
+        source === "minecraft"
+          ? []
+          : [
+              {
+                source,
+                name: source === "prism" ? "Fabulously Optimized" : source === "modrinth" ? "Cobblemon" : "Survival 1.21",
+                gameDir: `/Users/demo/${source}/instances/example`,
+                minecraftVersion: "1.21.1",
+                loader: "fabric",
+                loaderLabel: "Fabric",
+                loaderVersion: "0.16.9",
+                modCount: source === "prism" ? 42 : 7,
+                hasSaves: true,
+                lastPlayedAt: Date.now() - 86400000,
+                unsupportedReason: null,
+              },
+            ],
       importInstance: async (instance) => {
         const id = `import-${slugify(instance.name)}-${Date.now().toString(36).slice(-4)}`;
         state.profiles.push({
