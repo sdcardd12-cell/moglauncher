@@ -307,8 +307,8 @@ export default function AccountModal({
                 ) : (
                   <div className="flex flex-col gap-3">
                     <p className="text-xs text-zinc-500">
-                      Opens a Microsoft sign-in window. Required for multiplayer, Realms, and
-                      skins. Uses Mojang's own official client - no setup needed.
+                      Opens Microsoft&apos;s official sign-in page. Required for online multiplayer,
+                      Realms and skin uploads. Your password never touches MogLauncher.
                     </p>
                     <button
                       disabled={busy}

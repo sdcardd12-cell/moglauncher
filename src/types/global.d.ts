@@ -154,6 +154,9 @@ export interface MogApi {
     /** Selects the active Iris shader pack (`config/iris.properties`), or
      *  turns custom shaders off when `filename` is null. */
     setShader: (id: string, filename: string | null) => Promise<void>;
+    /** Writes the preset's in-game graphics settings into `options.txt`,
+     *  keeping keybinds and other unrelated options. Returns the keys written. */
+    applyGraphics: (id: string, preset: "potato" | "balanced" | "turbo" | "cinematic") => Promise<string[]>;
     /** Makes the next launch reinstall the game files; mods and worlds stay. */
     repair: (id: string) => Promise<void>;
     stats: (id: string) => Promise<InstanceStats>;

@@ -468,6 +468,8 @@ interface DemoState {
   mining: Record<string, MiningState>;
   /** Instance id -> active Iris shader pack filename. */
   activeShader?: Record<string, string>;
+  /** Instance id -> last Performance Lab graphics preset applied. */
+  graphics?: Record<string, string>;
 }
 
 function defaultSettings(): MogSettings {
@@ -1118,6 +1120,15 @@ function buildApi(): MogApi {
           delete active[id];
         }
         persist();
+      },
+      applyGraphics: async (id, preset) => {
+        profileById(id);
+        if (!["potato", "balanced", "turbo", "cinematic"].includes(preset)) {
+          throw new Error(`Unknown performance preset: ${preset}`);
+        }
+        (state.graphics ??= {})[id] = preset;
+        persist();
+        return ["graphicsMode", "renderDistance", "simulationDistance", "particles", "ao", "entityShadows", "mipmapLevels", "maxFps", "enableVsync"];
       },
       repair: async () => {
         await sleep(350);

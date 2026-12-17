@@ -666,6 +666,20 @@ pub fn instance_set_shader(
     instance_tweaks::set_iris_shader(&dir, filename.as_deref()).map_err(|e| e.to_string())
 }
 
+/// Writes the Performance Lab preset's in-game graphics settings into the
+/// instance's `options.txt`, keeping keybinds and every other option intact.
+#[tauri::command(async)]
+pub fn instance_apply_graphics(
+    db: State<'_, Db>,
+    app: AppHandle,
+    profile_id: String,
+    preset: String,
+) -> Result<Vec<String>, String> {
+    let settings = conn_settings(&db, &app);
+    let dir = profiles_service::profile_directory(&PathBuf::from(&settings.game_directory), &profile_id);
+    instance_tweaks::apply_graphics_preset(&dir, &preset).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub fn instance_repair(db: State<'_, Db>, app: AppHandle, id: String) -> Result<(), String> {
     let settings = conn_settings(&db, &app);

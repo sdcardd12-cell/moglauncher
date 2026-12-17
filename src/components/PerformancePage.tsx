@@ -153,6 +153,21 @@ export default function PerformancePage({
     setApplying(true);
     setMessage(null);
     try {
+      // In-game graphics (render distance, particles, shadows, mipmaps, FPS
+      // cap...) live in the instance's options.txt. The chosen instance gets
+      // them; for launcher-wide defaults the stack's Fabric instance does.
+      const graphicsProfile = targetProfile ?? stackProfile;
+      let graphicsNote = "";
+      if (graphicsProfile) {
+        try {
+          await window.mog.instance.applyGraphics(graphicsProfile.id, preset.id);
+          graphicsNote = ` In-game graphics tuned for ${preset.name} in ${graphicsProfile.name} - keybinds and other options are kept.`;
+        } catch (e) {
+          graphicsNote = ` Couldn't tune in-game graphics: ${e instanceof Error ? e.message : String(e)}`;
+        }
+      } else {
+        graphicsNote = " Install the stack on a Fabric instance to also tune its in-game graphics.";
+      }
       if (targetProfile) {
         await window.mog.instance.updateSettings(targetProfile.id, {
           ramMinMb: plan.ramMinMb,
@@ -162,7 +177,7 @@ export default function PerformancePage({
         await onProfilesChanged();
         setMessage({
           kind: "ok",
-          text: `${preset.name} heap + JVM flags applied to ${targetProfile.name}. Window size and fullscreen stay on the launcher defaults.`,
+          text: `${preset.name} heap + JVM flags applied to ${targetProfile.name}. Window size and fullscreen stay on the launcher defaults.${graphicsNote}`,
         });
       } else {
         await onSave({
@@ -177,7 +192,7 @@ export default function PerformancePage({
         });
         setMessage({
           kind: "ok",
-          text: `${preset.name} applied to launcher defaults: ${formatMb(plan.ramMaxMb)} heap, ${plan.width} × ${plan.height}${plan.fullscreen ? " fullscreen" : " windowed"}.`,
+          text: `${preset.name} applied to launcher defaults: ${formatMb(plan.ramMaxMb)} heap, ${plan.width} × ${plan.height}${plan.fullscreen ? " fullscreen" : " windowed"}.${graphicsNote}`,
         });
       }
     } catch (e) {
@@ -185,7 +200,7 @@ export default function PerformancePage({
     } finally {
       setApplying(false);
     }
-  }, [targetProfile, plan, preset.name, onSave, onProfilesChanged]);
+  }, [targetProfile, stackProfile, plan, preset.id, preset.name, onSave, onProfilesChanged]);
 
   const installStack = useCallback(async () => {
     if (!stackProfile) {
@@ -742,7 +757,7 @@ export default function PerformancePage({
               <Info size={13} className="mt-0.5 shrink-0 text-zinc-600" />
               {stackFailed > 0
                 ? `${stackFailed} mod${stackFailed === 1 ? "" : "s"} could not be installed. The red cards explain why - often a mod simply has no build for this exact Minecraft version yet.`
-                : "Mods are downloaded from Modrinth into the selected instance's mods folder. Mojang's official launcher is never modified. Modrinth is not affiliated with MogCraft."}
+                : "Mods install into the selected instance's mods folder and shader packs into shaderpacks. Mojang's official launcher is never modified. Modrinth is not affiliated with MogCraft."}
             </p>
             {onNavigate && (
               <button

@@ -454,7 +454,16 @@ fn build_arguments(
     vars.insert("auth_uuid", opts.account.uuid.clone());
     vars.insert("auth_access_token", opts.account.access_token.clone());
     vars.insert("auth_session", opts.account.access_token.clone());
-    vars.insert("user_type", "msa".to_string());
+    // Microsoft sessions are "msa"; offline/demo sessions are "legacy" so the
+    // game never tries to validate the placeholder "0" token against MSA.
+    vars.insert(
+        "user_type",
+        match opts.account.auth_mode {
+            crate::types::AuthMode::Microsoft => "msa",
+            _ => "legacy",
+        }
+        .to_string(),
+    );
     vars.insert("user_properties", "{}".to_string());
     vars.insert("version_type", "release".to_string());
     vars.insert("resolution_width", opts.window_width.to_string());

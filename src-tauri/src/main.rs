@@ -3,6 +3,7 @@
 
 mod commands;
 mod db;
+mod playtest;
 mod services;
 mod types;
 
@@ -18,6 +19,17 @@ pub fn app_data_dir(app: &tauri::AppHandle) -> PathBuf {
 }
 
 fn main() {
+    // Headless end-to-end harness: installs + launches the real game without
+    // opening the launcher window. Used for playtesting and CI smoke runs.
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--playtest") {
+        if let Err(err) = playtest::run(&args[1..]) {
+            eprintln!("[playtest] error: {err:#}");
+            std::process::exit(1);
+        }
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
@@ -92,6 +104,7 @@ fn main() {
             commands::profiles_open_saves_folder,
             commands::instance_update_settings,
             commands::instance_set_shader,
+            commands::instance_apply_graphics,
             commands::instance_repair,
             commands::instance_stats,
             commands::instance_disk_usage,

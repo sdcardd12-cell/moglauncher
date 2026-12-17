@@ -104,6 +104,7 @@ const mogApi: MogApi = {
   instance: {
     updateSettings: (id, patch) => invoke("instance_update_settings", { id, patch }),
     setShader: (id, filename) => invoke("instance_set_shader", { profileId: id, filename }),
+    applyGraphics: (id, preset) => invoke("instance_apply_graphics", { profileId: id, preset }),
     repair: (id) => invoke("instance_repair", { id }),
     stats: (id) => invoke("instance_stats", { id }),
     diskUsage: (id) => invoke("instance_disk_usage", { id }),

@@ -73,9 +73,16 @@ Pick a preset card; the lab computes a plan from your detected RAM and Java runt
 - **Turbo** — more heap, aggressive JVM flags, optimized Fabric stack.
 - **Cinematic** — largest heap, shaders (Iris) and visual mods enabled.
 
-Apply the plan to the global defaults or override a single instance. The mod stack comes
-live from Modrinth (Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling,
-ModernFix, Iris, Sodium Extra), installed into the chosen Fabric instance.
+Apply the plan to the global defaults or override a single instance. Applying a plan
+also writes a matching in-game graphics profile into the instance's `options.txt`
+(render distance, graphics mode, particles, smooth lighting, entity shadows, mipmaps,
+FPS cap, V-sync) while keeping keybinds and other options untouched.
+
+The mod stack is resolved live from Modrinth and installed into the chosen Fabric
+instance: **Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling,
+ModernFix** (all presets), plus **Iris, Sodium Extra** and the **Complementary Reimagined**
+shader pack for the visual presets. Cinematic also points Iris at the shader pack in
+`config/iris.properties`, so the first launch already has shaders enabled.
 
 > Performance gains depend on your hardware. MogCraft optimizes aggressively and
 > installs the best-known mods, but no launcher can promise a fixed multiplier.
@@ -154,8 +161,22 @@ src-tauri/            Rust backend (Tauri 2): launcher core, commands, services
   src/services/       mining.rs, profiles.rs, modrinth.rs, auth.rs, config.rs, ...
   resources/ironbound/ Bundled ironbound-<version>.jar
 mods/ironbound/       Fabric 1.21.1 mod source (vein mining gameplay)
+docs/HANDOFF.md       Engineering handoff: architecture, commands, playtest harness, roadmap
 .github/workflows/    Release builds for Windows and macOS
 ```
+
+### Headless playtest
+
+The Rust binary can install and launch the real game (Java, vanilla, Fabric,
+mods) without opening the launcher window, which is how each release is smoke
+tested before shipping:
+
+```bash
+cd src-tauri && cargo build
+./target/debug/moglauncher --playtest --dir /tmp/mog-playtest --version 1.21.1 --loader fabric --seconds 60
+```
+
+See [docs/HANDOFF.md](docs/HANDOFF.md) for the full engineering handoff.
 
 ## 🤝 Credits & license
 

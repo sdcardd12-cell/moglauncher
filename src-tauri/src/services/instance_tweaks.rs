@@ -85,6 +85,103 @@ pub fn set_iris_shader(profile_dir: &Path, filename: Option<&str>) -> Result<()>
     Ok(())
 }
 
+const OPTIONS_FILE: &str = "options.txt";
+
+/// `options.txt` lines that decide how the game looks and how hard it works
+/// the GPU. Everything else in the file (keybinds, fov, language, resource
+/// packs, ...) is left untouched.
+fn graphics_values(preset: &str) -> Result<Vec<(&'static str, &'static str)>> {
+    Ok(match preset {
+        "potato" => vec![
+            ("graphicsMode", "0"),
+            ("renderDistance", "4"),
+            ("simulationDistance", "5"),
+            ("entityDistanceScaling", "0.5"),
+            ("particles", "2"),
+            ("ao", "false"),
+            ("entityShadows", "false"),
+            ("mipmapLevels", "2"),
+            ("maxFps", "60"),
+            ("enableVsync", "true"),
+        ],
+        "balanced" => vec![
+            ("graphicsMode", "1"),
+            ("renderDistance", "8"),
+            ("simulationDistance", "8"),
+            ("entityDistanceScaling", "1.0"),
+            ("particles", "1"),
+            ("ao", "true"),
+            ("entityShadows", "true"),
+            ("mipmapLevels", "4"),
+            ("maxFps", "120"),
+            ("enableVsync", "true"),
+        ],
+        "turbo" => vec![
+            ("graphicsMode", "1"),
+            ("renderDistance", "12"),
+            ("simulationDistance", "10"),
+            ("entityDistanceScaling", "1.0"),
+            ("particles", "0"),
+            ("ao", "true"),
+            ("entityShadows", "true"),
+            ("mipmapLevels", "4"),
+            ("maxFps", "260"),
+            ("enableVsync", "false"),
+        ],
+        "cinematic" => vec![
+            ("graphicsMode", "1"),
+            ("renderDistance", "16"),
+            ("simulationDistance", "12"),
+            ("entityDistanceScaling", "1.25"),
+            ("particles", "0"),
+            ("ao", "true"),
+            ("entityShadows", "true"),
+            ("mipmapLevels", "4"),
+            ("maxFps", "120"),
+            ("enableVsync", "true"),
+        ],
+        other => bail!("Unknown performance preset: {other}"),
+    })
+}
+
+/// Writes the in-game graphics settings for a Performance Lab preset into the
+/// instance's `options.txt`, preserving every other option. Returns the keys
+/// that were written.
+pub fn apply_graphics_preset(profile_dir: &Path, preset: &str) -> Result<Vec<String>> {
+    let values = graphics_values(preset)?;
+    let path = profile_dir.join(OPTIONS_FILE);
+    let existing = std::fs::read_to_string(&path).unwrap_or_default();
+
+    // Keep the original line order for keys we replace, append new ones at
+    // the end - exactly how Minecraft itself rewrites the file.
+    let mut remaining: BTreeMap<&str, &str> = values.iter().copied().collect();
+    let mut lines: Vec<String> = Vec::new();
+    let mut seen: std::collections::HashSet<&str> = std::collections::HashSet::new();
+    for line in existing.lines() {
+        let key = line.split_once(':').map(|(k, _)| k).unwrap_or(line);
+        if let Some(value) = remaining.remove(key) {
+            seen.insert(key);
+            lines.push(format!("{key}:{value}"));
+        } else {
+            lines.push(line.to_string());
+        }
+    }
+    for (key, value) in values {
+        if !seen.contains(key) {
+            lines.push(format!("{key}:{value}"));
+        }
+    }
+    let mut out = lines.join("\n");
+    if !out.ends_with('\n') {
+        out.push('\n');
+    }
+
+    std::fs::create_dir_all(profile_dir)
+        .with_context(|| format!("Could not create {}", profile_dir.display()))?;
+    std::fs::write(&path, out).with_context(|| format!("Could not write {}", path.display()))?;
+    Ok(values.into_iter().map(|(k, _)| k.to_string()).collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,6 +234,51 @@ mod tests {
         assert!(set_iris_shader(&dir, Some("../evil.zip")).is_err());
         assert!(set_iris_shader(&dir, Some("nested/pack.zip")).is_err());
         assert!(!dir.join(IRIS_CONFIG).exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn graphics_preset_merges_into_existing_options() {
+        let dir = temp_profile("graphics");
+        std::fs::write(
+            dir.join(OPTIONS_FILE),
+            "version:3955\nfov:0.25\nrenderDistance:8\nkey_key.jump:key.keyboard.space\n",
+        )
+        .unwrap();
+
+        apply_graphics_preset(&dir, "potato").unwrap();
+        let text = std::fs::read_to_string(dir.join(OPTIONS_FILE)).unwrap();
+        assert!(text.contains("fov:0.25\n"), "unrelated options stay: {text}");
+        assert!(text.contains("key_key.jump:key.keyboard.space\n"));
+        assert!(text.contains("renderDistance:4\n"));
+        assert!(!text.contains("renderDistance:8"));
+        assert!(text.contains("particles:2\n"));
+        assert!(text.contains("graphicsMode:0\n"));
+        // Original order is kept for lines that were already there.
+        let fov_at = text.find("fov:0.25").unwrap();
+        let rd_at = text.find("renderDistance:4").unwrap();
+        assert!(fov_at < rd_at, "order preserved: {text}");
+
+        // A second apply with another preset overwrites cleanly.
+        apply_graphics_preset(&dir, "cinematic").unwrap();
+        let text = std::fs::read_to_string(dir.join(OPTIONS_FILE)).unwrap();
+        assert_eq!(text.matches("renderDistance:").count(), 1);
+        assert!(text.contains("renderDistance:16\n"));
+        assert!(text.contains("particles:0\n"));
+        assert!(text.contains("fov:0.25\n"));
+        assert!(apply_graphics_preset(&dir, "nope").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn graphics_preset_creates_options_from_scratch() {
+        let dir = temp_profile("graphics-fresh");
+        let keys = apply_graphics_preset(&dir, "balanced").unwrap();
+        assert!(keys.contains(&"ao".to_string()));
+        let raw = std::fs::read_to_string(dir.join(OPTIONS_FILE)).unwrap();
+        let props = parse_properties(&raw);
+        assert_eq!(props.get("renderDistance").map(String::as_str), Some("8"));
+        assert_eq!(props.get("graphicsMode").map(String::as_str), Some("1"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

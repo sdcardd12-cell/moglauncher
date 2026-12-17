@@ -1,0 +1,209 @@
+# MogCraft / MogLauncher — Engineering Handoff
+
+> Written for whoever (human or AI) picks this up next. Everything below is
+> current as of the latest commit on `main`. Read this first, then `README.md`.
+
+## 1. What this is
+
+**MogCraft** is an ecosystem: **MogLauncher** (a desktop Minecraft: Java Edition
+launcher, Windows + macOS) plus a curated in-game stack — the **Performance Lab**
+(Fabric optimization mods, Iris shaders, tuned JVM/`options.txt`) and the
+first-party **Ironbound** vein-mining mod. Android (FoldCraftLauncher-style) is a
+future step; the repo currently ships desktop only.
+
+- Repository: <https://github.com/sdcardd12-cell/moglauncher> (public, branch `main`)
+- App identifier: `craft.mog.launcher`
+- Stack: Tauri 2 (Rust) + React 19 + TypeScript + Tailwind v4 + Vite 8
+- Desktop base: MIT fork of Amethyst Launcher (`0fcd7dc`), attribution kept in
+  `LICENSE` + `NOTICE`. All MogCraft branding, UI, Ironbound and Performance Lab
+  code are original.
+- Legal stance: official Mojang APIs/assets only, legitimate accounts only, no
+  piracy/cracked online play. Offline mode is for singleplayer/LAN/offline
+  servers with a legally owned copy.
+
+## 2. Repository map
+
+```
+src/                      React frontend
+  main.tsx                Loads tauri-bridge when __TAURI_INTERNALS__ exists, else demo-bridge
+  App.tsx                 Shell: legal gate, accounts, play/stop, download tracking, page routing
+  components/             PlayPage, LibraryPage, InstancePage, BrowsePage, MiningPage,
+                          PerformancePage, SkinsPage, SettingsPage, Sidebar, BottomBar,
+                          AccountModal, LogPanel, SkinViewer3D, ...
+  lib/
+    tauri-bridge.ts       Real IPC bridge (invoke)
+    demo-bridge.ts        Browser demo: in-memory + localStorage (`mog.demo.v3`) fake backend
+    performance.ts        Performance presets, planner, PERFORMANCE_MODS, stackForPreset()
+    mining.ts             Ironbound defaults, clamps, vein simulator (estimateVein)
+    legal.ts              Terms/Privacy text + LEGAL_VERSION (keep in sync with types.rs)
+    appearance.ts         Theme/accent/zoom/reduced-motion
+shared/ipc-types.ts       Types mirrored in src-tauri/src/types.rs
+src-tauri/src/
+  main.rs                 Entry point + invoke handler; `--playtest` headless branch
+  playtest.rs             Headless install+launch harness (dev/QA only, not in UI)
+  commands.rs             All #[tauri::command] handlers
+  db.rs                   SQLite (settings, profiles, accounts) in app data dir
+  types.rs                Serde types + LEGAL_VERSION
+  services/
+    launcher.rs           install_and_launch orchestration + LaunchCallbacks
+    mc_launch.rs          From-scratch launch engine (libraries, natives, assets, args)
+    java_manager.rs       Mojang Java runtime downloader + system Java detection
+    versions.rs           Version manifest / vanilla install
+    fabric_installer.rs   Fabric loader install (meta API)
+    forge_installer.rs    Forge installer download + run
+    profiles.rs           Per-(loader, version) profile directories + per-instance settings
+    instance_tweaks.rs    Writes config/iris.properties + graphics keys in options.txt
+    mining.rs             Ironbound config install/sync into Fabric profiles
+    modrinth.rs / curseforge.rs / content_installer.rs   Browse + installs (mods,
+                          resource packs, shaders -> shaderpacks/, modpacks, worlds)
+    auth.rs               Microsoft OAuth device/browser flow + offline login
+    skin_manager.rs / custom_skin_loader.rs   Skins + offline skin support
+    discord_rpc.rs        Optional Rich Presence (off by default)
+    ...
+  resources/ironbound/    Bundled ironbound-0.1.0.jar (copied into Fabric profiles)
+mods/ironbound/           Fabric 1.21.1 source of the Ironbound mod
+docs/                     screenshots/, HANDOFF.md
+.github/workflows/release.yml   Tag `v*` or manual dispatch -> Windows NSIS + macOS DMG
+```
+
+## 3. Local-first configuration
+
+No telemetry, no admin backend, no launcher accounts, no self-updater. Optional
+IDs come from build-time env vars (never commit real values):
+
+| Variable | Purpose |
+| --- | --- |
+| `MOG_MS_CLIENT_ID` | Azure public client id for Microsoft sign-in. Unset = offline only (clear error message). |
+| `MOG_DISCORD_CLIENT_ID` | Discord app id for Rich Presence (off unless set). |
+| `CURSEFORGE_API_KEY` | Official CurseForge API key (falls back to public mirror). |
+
+In GitHub Actions these map to repo variables `MOG_MS_CLIENT_ID`,
+`MOG_DISCORD_CLIENT_ID` and secret `CURSEFORGE_API_KEY`. Defaults (servers,
+news, social links) are empty.
+
+## 4. Performance Lab — how "faster and better looking" actually works
+
+1. **Preset cards** (Potato / Balanced / Turbo / Cinematic) -> `planForPreset()`
+   in `src/lib/performance.ts` computes heap bounds from real RAM, a safe
+   ceiling (leaves >= 2 GB / 38% to the OS), window size, fullscreen, launch
+   behavior and tuned G1 flags.
+2. **Apply plan** writes launcher defaults (or a single instance's overrides via
+   `instance_update_settings`) **and** calls `instance_apply_graphics`, which
+   merges render distance, graphics mode, particles, smooth lighting, entity
+   shadows, mipmaps, FPS cap and V-sync into the instance's `options.txt`
+   without touching keybinds/other options. It targets the chosen instance, or
+   the stack's Fabric instance when applying launcher-wide defaults.
+3. **Install stack** resolves each slug live on Modrinth and installs the newest
+   stable build matching the instance's MC version + loader:
+   - All presets: Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast,
+     EntityCulling, ModernFix.
+   - Turbo + Cinematic add: Iris, Sodium Extra. Cinematic also installs
+     **Complementary Reimagined** into `shaderpacks/` and calls
+     `instance_set_shader` to write `config/iris.properties`
+     (`shaderPack=<file>`, `enableShaders=true`), so the first launch already
+     renders with shaders.
+4. **Ironbound**: `commands::mining_install` copies the bundled
+   `ironbound-0.1.0.jar` into the instance's `mods/` folder and writes the
+   per-instance `config/ironbound.json` (`services/mining.rs`);
+   `mining_save_config` keeps the config in sync, `mining_uninstall` removes
+   the jars. The mod re-reads the JSON when its mtime changes and clamps values
+   the same way the launcher does.
+
+Honesty note (keep it): no launcher can promise a fixed FPS multiplier; copy
+in the UI/README says gains depend on hardware.
+
+## 5. Ironbound mod
+
+- Source `mods/ironbound/` (Fabric 1.21.1, `fabric.mod.json` id `ironbound`,
+  version 0.1.0). Build with JDK 21 + Gradle 8.x:
+  `cd mods/ironbound && gradle build --no-daemon`, then copy
+  `build/libs/ironbound-0.1.0.jar` to `src-tauri/resources/ironbound/`.
+- Prebuilt JAR is committed so CI builds need no JDK. Both `mining.rs` and the
+  mod read the same JSON keys and clamp ranges identically.
+- Features: vein mining with max blocks cap, durability rules, sneak disables,
+  extra iron chance, magnet radius. Frontend simulator in `src/lib/mining.ts`.
+
+## 6. Commands
+
+```bash
+# Frontend
+npm install
+npm run typecheck
+npm run build:vite
+npm run preview        # http://localhost:4173 browser demo (demo-bridge)
+
+# Desktop dev / release
+npm run dev            # tauri dev
+npm run build          # tauri build -> installers in src-tauri/target/release/bundle
+
+# Rust checks
+cd src-tauri && cargo check && cargo test
+```
+
+### Headless real-game playtest (`--playtest`)
+
+`src-tauri/src/playtest.rs` drives the real `services::launcher::install_and_launch`
+without the Tauri window, using a throwaway app-data dir so your real launcher
+profile is untouched:
+
+```bash
+cd src-tauri && cargo build
+./target/debug/moglauncher --playtest --dir /tmp/mog-playtest --version 1.21.1 --loader fabric --user MogTester --ram 2048 --seconds 60
+```
+
+It installs Java + vanilla + Fabric, spawns Minecraft with an offline account,
+streams `[status]`, `[progress]`, `[game]` log lines, then stops the game after
+`--seconds` and prints `still_running_after_...`. Add mods to
+`<dir>/minecraft/profiles/fabric-1.21.1/mods/` before a rerun to test them.
+
+### Browser (demo) verification
+
+Playwright + system Chrome:
+
+```bash
+NODE_PATH=~/.npm-global/lib/node_modules node script.cjs
+# chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true })
+```
+
+Demo data lives in `localStorage["mog.demo.v3"]`; clear it to reset. Note the
+production CSP forbids `eval`, so `page.waitForFunction` with a string fails —
+poll with `locator`/`waitForTimeout` instead.
+
+## 7. Release / CI notes
+
+- Workflow `.github/workflows/release.yml`: push tag `v*` or dispatch manually.
+  Builds Windows NSIS `.exe` and macOS `.dmg` via `tauri-action` and drafts a
+  GitHub release. Tauri CLI enforces that NPM `@tauri-apps/*` packages and Rust
+  `tauri*` crates share the same major.minor (`2.13.x` currently) — update both
+  together with `cargo update -p tauri ...` when bumping.
+- Pushing from a machine with flaky HTTP/2: use
+  `git -c http.version=HTTP/1.1 -c http.postBuffer=104857600 push <url>`.
+- Never store a PAT in `.git/config` or the repo; pass it per-command or use a
+  credential helper / `gh auth login`. If a token was ever pasted in chat,
+  rotate it after use.
+
+## 8. Playtest results
+
+_See section appended below — updated after each real-game run._
+
+## 9. Known gaps / roadmap
+
+- Microsoft sign-in only works in builds with `MOG_MS_CLIENT_ID` set.
+- Full release installers are produced in GitHub Actions, not on the low-disk
+  dev machine (8 GB RAM / small disk); local verification uses debug builds.
+- Android client (FoldCraftLauncher-style) not started.
+- Forge path exists (`forge_installer.rs`, `resolve_inherits_from`) but has had
+  far less live testing than Fabric/vanilla — test a Forge instance (e.g.
+  1.20.1) before advertising Forge heavily.
+- Suggested next steps: real-world FPS benchmark with/without stack on a known
+  world, shader pack compatibility sweep (BSL, Complementary Unbound, MakeUp),
+  modpack (.mrpack) install end-to-end test, Forge live test, Windows VM smoke
+  test of the NSIS installer, then Android exploration.
+
+## 10. Cleanup notes
+
+- Temp/scratch files live under
+  `/private/var/folders/wp/2cvvrnh92_dbkr5qgdzqffn80000gn/T/opencode/` and are
+  safe to delete.
+- `src-tauri/target` is large; delete it when disk is tight (it is rebuilt).
+- Playtest data dirs (e.g. `/tmp/mog-playtest`) can be deleted after runs.

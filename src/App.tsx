@@ -68,6 +68,9 @@ export default function App() {
   const [openInstanceId, setOpenInstanceId] = useState<string | null>(null);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [accounts, setAccounts] = useState<Account[]>([]);
+  /** First-run helper: opens the account picker once after the terms are
+   * accepted if nobody is signed in yet (offline counts). */
+  const autoPromptedAccount = useRef(false);
   /** Set when the stored Microsoft session could not be renewed - the only
    * case where a saved account still needs a real sign-in. */
   const [sessionError, setSessionError] = useState<string | null>(null);
@@ -242,6 +245,16 @@ export default function App() {
     versionFilterKey.current = key;
   }, [showSnapshots, showOldVersions, refreshVersions]);
 
+  // First launch: once the terms are accepted, ask who is playing instead of
+  // letting the first Play press fail with "No account signed in".
+  useEffect(() => {
+    if (!settings) return;
+    if ((settings.termsAcceptedVersion ?? 0) < LEGAL_VERSION) return;
+    if (settings.account || accounts.length > 0 || autoPromptedAccount.current) return;
+    autoPromptedAccount.current = true;
+    setAccountsOpen(true);
+  }, [settings, accounts.length]);
+
   async function updateSettings(partial: Partial<MogSettings>) {
     const updated = await window.mog.settings.update(partial);
     setSettings(updated);
@@ -284,6 +297,11 @@ export default function App() {
     profileId?: string,
     serverMods?: boolean
   ) {
+    if (!settings?.account) {
+      setAccountsOpen(true);
+      setStatus("Pick an account first - offline for singleplayer, or sign in with Microsoft.");
+      return;
+    }
     const versionToPlay = overrideVersion ?? selectedVersion;
     const loaderToPlay = overrideLoader ?? loader;
     if (!versionToPlay) return;
