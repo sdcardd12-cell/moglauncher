@@ -97,8 +97,9 @@ news, social links) are empty.
    stable build matching the instance's MC version + loader:
    - All presets: Fabric API, Sodium, Lithium, FerriteCore, ImmediatelyFast,
      EntityCulling, ModernFix.
-   - Turbo + Cinematic add: Iris, Sodium Extra. Cinematic also installs
-     **Complementary Reimagined** into `shaderpacks/` and calls
+   - Turbo + Cinematic add: Iris, Sodium Extra. Cinematic also installs a
+     shader pack into `shaderpacks/` - **MakeUp Ultra Fast** on machines with
+     8 GB or less, **Complementary Reimagined** otherwise - and calls
      `instance_set_shader` to write `config/iris.properties`
      (`shaderPack=<file>`, `enableShaders=true`), so the first launch already
      renders with shaders.
@@ -215,8 +216,8 @@ machine, 18 Dec 2026:
    - MakeUp Ultra Fast 9.6b + Potato: **120 s in-world, no hang**, clean exit.
    Conclusion: on Intel Iris Plus 640-class iGPUs prefer lightweight packs
    (MakeUp Ultra Fast) or no shaders; Complementary Reimagined needs a
-   dedicated GPU. The Performance Lab now warns on Cinematic when the machine
-   reports 8 GB or less. Not a launcher bug either way.
+   dedicated GPU. Cinematic therefore auto-picks MakeUp Ultra Fast on 8 GB
+   machines and shows a hint. Not a launcher bug either way.
 
 Not yet exercised: actual gameplay input (mining, inventory, Ironbound vein
 mining in-game) — that needs input automation or a Fabric GameTest. Suggested
