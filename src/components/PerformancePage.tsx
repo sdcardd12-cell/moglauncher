@@ -507,6 +507,15 @@ export default function PerformancePage({
               ))}
             </div>
 
+            {preset.shaders && total <= 8192 && (
+              <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3 py-2.5 text-[11px] leading-relaxed text-amber-300">
+                <AlertTriangle size={13} className="mt-0.5 shrink-0" />
+                Shader packs are the heaviest thing here, and this machine reports {formatMb(total)} of RAM - likely
+                integrated graphics. If the game stutters or the screen freezes on Cinematic, fall back to Turbo
+                (Iris stays installed, shaders off) or a lightweight pack such as MakeUp Ultra Fast.
+              </p>
+            )}
+
             {totalMemoryMb !== null && plan.ramMaxMb < preset.ramMax && (
               <p className="mt-4 flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-400/8 px-3 py-2.5 text-[11px] leading-relaxed text-amber-300">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" />
