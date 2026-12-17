@@ -237,6 +237,21 @@ placed ore vein.
   world, shader pack compatibility sweep (BSL, Complementary Unbound, MakeUp),
   modpack (.mrpack) install end-to-end test, Forge live test, Windows VM smoke
   test of the NSIS installer, then Android exploration.
+- **We3Bros (planned, hidden group panel)** - the owner and two friends run a
+  35+ mod Cobblemon server on Aternos and want a private group area:
+  - Secret unlock (a passphrase in Settings or a hidden gesture) reveals the
+    panel; the rest of the app stays universal, no bro-y branding anywhere.
+  - Mod sync: export an instance as a pinned pack (mods + exact versions +
+    configs), share the file, friends import and the app verifies/fixes
+    ("3 missing, 2 wrong versions, one-click repair"). Import exists today
+    (`browse_import_modpack_from_file`); export is the missing half.
+  - Server info card: address/version/loader + one-click quick play.
+  - Chat: real chat needs a relay (breaks local-first); MVP is a read-only
+    in-game chat feed parsed from the running game log + a group invite link.
+- **Android APK** - not started. Tauri supports Android, but this UI is
+  desktop-sized; a mobile layout plus a "Potato" tier for very weak devices is
+  its own project (FoldCraftLauncher-style). Keep the Rust core, build a
+  separate mobile frontend.
 
 ## 10. Cleanup notes
 
