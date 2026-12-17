@@ -22,10 +22,16 @@ struct Options {
     user: String,
     ram_mb: i64,
     seconds: u64,
+    /// Selects this Iris shader pack in the profile before launching.
+    shader: Option<String>,
+    /// Applies this Performance Lab graphics preset to the profile's options.txt.
+    graphics: Option<String>,
+    /// `singleplayer:<level>` or `multiplayer:<host[:port]>` quick play.
+    quick_play: Option<String>,
 }
 
 fn usage() -> &'static str {
-    "Usage: moglauncher --playtest --dir <app-data-dir> [--version 1.21.1] [--loader fabric|vanilla|forge] [--user MogTester] [--ram 2048] [--seconds 40]"
+    "Usage: moglauncher --playtest --dir <app-data-dir> [--version 1.21.1] [--loader fabric|vanilla|forge] [--user MogTester] [--ram 2048] [--seconds 40] [--shader <pack.zip>] [--graphics potato|balanced|turbo|cinematic] [--quick-play singleplayer:<level>|multiplayer:<host>]"
 }
 
 fn parse_args(args: &[String]) -> Result<Options> {
@@ -36,6 +42,9 @@ fn parse_args(args: &[String]) -> Result<Options> {
         user: "MogTester".into(),
         ram_mb: 2048,
         seconds: 40,
+        shader: None,
+        graphics: None,
+        quick_play: None,
     };
     let mut i = 0;
     while i < args.len() {
@@ -58,6 +67,9 @@ fn parse_args(args: &[String]) -> Result<Options> {
             "--user" => opts.user = value()?,
             "--ram" => opts.ram_mb = value()?.parse().context("--ram expects a number")?,
             "--seconds" => opts.seconds = value()?.parse().context("--seconds expects a number")?,
+            "--shader" => opts.shader = Some(value()?),
+            "--graphics" => opts.graphics = Some(value()?),
+            "--quick-play" => opts.quick_play = Some(value()?),
             "-h" | "--help" => return Err(anyhow!("{}", usage())),
             other => return Err(anyhow!("Unknown argument {other}.\n{}", usage())),
         }
@@ -163,6 +175,35 @@ async fn run_async(opts: Options) -> Result<()> {
         last_progress: Arc::new(Mutex::new((String::new(), -1))),
     });
 
+    // Same profile id the launcher derives: `<loader>-<version>`.
+    let game_dir = PathBuf::from(&settings.game_directory);
+    let profile_dir = crate::services::profiles::profile_directory(
+        &game_dir,
+        &crate::services::profiles::profile_id(opts.loader, &opts.version),
+    );
+    if let Some(shader) = opts.shader.as_deref() {
+        crate::services::instance_tweaks::set_iris_shader(&profile_dir, Some(shader))?;
+        println!("[playtest] Iris shader pack selected: {shader}");
+    }
+    if let Some(preset) = opts.graphics.as_deref() {
+        let keys = crate::services::instance_tweaks::apply_graphics_preset(&profile_dir, preset)?;
+        println!("[playtest] graphics preset {preset} applied ({} keys)", keys.len());
+    }
+    let quick_play = match opts.quick_play.as_deref() {
+        Some(spec) => {
+            let (kind, target) = spec
+                .split_once(':')
+                .ok_or_else(|| anyhow!("--quick-play expects singleplayer:<level> or multiplayer:<host>"))?;
+            let kind = match kind {
+                "singleplayer" => crate::types::QuickPlayType::Singleplayer,
+                "multiplayer" => crate::types::QuickPlayType::Multiplayer,
+                other => return Err(anyhow!("Unknown quick play type {other}")),
+            };
+            Some(crate::types::QuickPlayTarget { kind, target: target.to_string() })
+        }
+        None => None,
+    };
+
     let started = Instant::now();
     launcher::install_and_launch(
         &db,
@@ -172,7 +213,7 @@ async fn run_async(opts: Options) -> Result<()> {
         opts.loader,
         None,
         callbacks,
-        None,
+        quick_play,
         false,
     )
     .await

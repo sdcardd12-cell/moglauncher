@@ -166,7 +166,7 @@ pub fn apply_graphics_preset(profile_dir: &Path, preset: &str) -> Result<Vec<Str
             lines.push(line.to_string());
         }
     }
-    for (key, value) in values {
+    for (key, value) in &values {
         if !seen.contains(key) {
             lines.push(format!("{key}:{value}"));
         }
