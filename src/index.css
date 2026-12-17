@@ -1,0 +1,424 @@
+@import "tailwindcss";
+@import "@fontsource-variable/outfit";
+@import "@fontsource/press-start-2p";
+
+@theme {
+  /* Ember: the MogLauncher default. Forged graphite surfaces with a molten
+     copper accent - warm enough to feel like a lit mine, restrained enough
+     that the game stays the hero. */
+  --color-accent: #ff8a1f;
+  --color-accent-hover: #ffa14d;
+  --color-accent-pressed: #e8710a;
+  --color-accent-fg: #1a0d00;
+
+  --color-bg: #0d0f13;
+  --color-bg-sidebar: #08090c;
+  --color-bg-elevated: #12151b;
+  --color-bg-card: #161a21;
+  --color-bg-card-hover: #1d222b;
+  --color-border: #232933;
+  --color-border-light: #313947;
+
+  --color-verdant: #4ade80;
+  --color-ember: #ff8a1f;
+
+  --font-sans: "Outfit Variable", "Outfit", "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-pixel: "Press Start 2P", monospace;
+}
+
+/* ---- Themes ------------------------------------------------------------
+   Tailwind compiles every colour utility down to `var(--color-…)`, so
+   redefining those variables on <html data-theme="…"> re-skins the whole app
+   without touching a single component. Dark is the default (see @theme). */
+
+:root[data-theme="blue"] {
+  /* Frost */
+  --color-accent: #38bdf8;
+  --color-accent-hover: #62ccfa;
+  --color-accent-pressed: #0ea5e9;
+  --color-accent-fg: #03131f;
+  --color-bg: #0b111a;
+  --color-bg-sidebar: #070b12;
+  --color-bg-elevated: #111a27;
+  --color-bg-card: #141f30;
+  --color-bg-card-hover: #1b2a40;
+  --color-border: #1f3049;
+  --color-border-light: #2d4262;
+}
+
+:root[data-theme="green"] {
+  /* Verdant */
+  --color-accent: #4ade80;
+  --color-accent-hover: #6ee79b;
+  --color-accent-pressed: #22c55e;
+  --color-accent-fg: #04160b;
+  --color-bg: #0a1210;
+  --color-bg-sidebar: #060c0a;
+  --color-bg-elevated: #101d18;
+  --color-bg-card: #13241d;
+  --color-bg-card-hover: #1a3027;
+  --color-border: #1e382d;
+  --color-border-light: #2b4d3e;
+}
+
+/* Daylight: warm stone and paper rather than a bleached dark theme. Every
+   surface flips, and so does the zinc text ramp the components use. */
+:root[data-theme="light"] {
+  --color-accent: #c2410c;
+  --color-accent-hover: #a83708;
+  --color-accent-pressed: #8f2e05;
+  --color-accent-fg: #ffffff;
+
+  --color-bg: #f4f1ec;
+  --color-bg-sidebar: #e9e4db;
+  --color-bg-elevated: #ece7de;
+  --color-bg-card: #ffffff;
+  --color-bg-card-hover: #f7f3ec;
+  --color-border: #ddd5c9;
+  --color-border-light: #c5bbab;
+
+  --color-zinc-50: #1a1612;
+  --color-zinc-100: #231e18;
+  --color-zinc-200: #352e26;
+  --color-zinc-300: #4b4237;
+  --color-zinc-400: #665b4d;
+  --color-zinc-500: #7c7060;
+  --color-zinc-600: #948776;
+  --color-zinc-700: #c9c0b3;
+  --color-zinc-800: #e0d9ce;
+  --color-zinc-900: #efeae2;
+
+  --color-emerald-300: #047857;
+  --color-emerald-400: #047857;
+  --color-emerald-500: #059669;
+  --color-red-400: #dc2626;
+  --color-red-500: #dc2626;
+  --color-red-600: #b91c1c;
+  --color-amber-400: #b45309;
+  --color-orange-400: #c2410c;
+  --color-orange-500: #ea580c;
+
+  --pixel-edge: rgba(70, 48, 24, 0.18);
+}
+
+/* The night-scene hero painting is tuned for dark surfaces; Daylight keeps
+   the launch panel clean and lets the ember wash carry the artwork. */
+:root[data-theme="light"] .mog-hero-art {
+  display: none;
+}
+
+:root[data-theme="light"] .shadow-2xl {
+  box-shadow: 0 18px 44px -18px rgba(74, 48, 20, 0.28), 0 3px 10px -4px rgba(74, 48, 20, 0.12);
+}
+
+:root[data-theme="light"] .shadow,
+:root[data-theme="light"] .shadow-lg {
+  box-shadow: 0 6px 18px -8px rgba(74, 48, 20, 0.22);
+}
+
+:root[data-theme="light"] .bg-black\/60 {
+  background-color: rgba(34, 24, 12, 0.42);
+}
+
+:root[data-theme="light"] ::selection {
+  background: rgba(194, 65, 12, 0.2);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* The desktop window is transparent (tauri.conf.json), so the page itself
+   must be too - otherwise the corners outside the rounded #root would paint
+   solid. clip-path rounds the window and clips fixed children too. */
+html,
+body {
+  background: transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01" on, "cv11" on;
+  -webkit-font-smoothing: antialiased;
+}
+
+#root {
+  background: var(--color-bg-sidebar);
+  clip-path: inset(0 round 12px);
+}
+
+:root[data-maximized] #root {
+  clip-path: none;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border-light) transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 32%, transparent);
+}
+
+input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+.titlebar-drag {
+  -webkit-app-region: drag;
+}
+
+.titlebar-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.pixel-button {
+  border: 1px solid color-mix(in srgb, black 42%, transparent);
+  box-shadow: 0 2px 0 var(--pixel-edge, rgba(0, 0, 0, 0.45));
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.08s ease, background-color 0.15s ease;
+}
+
+.pixel-button:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+}
+
+.pixel-button:disabled {
+  filter: grayscale(0.6) brightness(0.7);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* ---- MogCraft surface details ------------------------------------------ */
+
+.mog-noise {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+.mog-glass {
+  background: color-mix(in srgb, var(--color-bg-card) 78%, transparent);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+
+.mog-grid {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-border-light) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--color-border-light) 55%, transparent) 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+
+.mog-hero-frame {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 24px 70px -40px rgba(0, 0, 0, 0.9);
+}
+
+.mog-kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  line-height: 1;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-elevated);
+  color: var(--color-zinc-400);
+}
+
+.mog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-bg-elevated) 80%, transparent);
+  padding: 5px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-zinc-400);
+}
+
+/* ---- Shared motion ------------------------------------------------------
+   Plain CSS keyframes for bulk items and looping bars: they run on the
+   compositor where a JS animation per element would tick every frame. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fade-up {
+  animation: fade-up 0.22s ease-out both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-enter {
+  animation: page-enter 0.16s ease-out;
+}
+
+@keyframes indeterminate {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.indeterminate-bar {
+  animation: indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(1.5deg);
+  }
+}
+
+.float-slow {
+  animation: float-slow 7s ease-in-out infinite;
+}
+
+@keyframes ember-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.ember-pulse {
+  animation: ember-pulse 4.5s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.shimmer-text {
+  background: linear-gradient(100deg, var(--color-zinc-500) 20%, var(--color-zinc-100) 40%, var(--color-zinc-500) 60%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 5s linear infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ore-shatter {
+  0% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  35% {
+    transform: scale(1.14);
+    filter: brightness(1.9);
+  }
+  100% {
+    transform: scale(0.28);
+    opacity: 0.14;
+    filter: brightness(0.4);
+  }
+}
+
+.ore-shatter {
+  animation: ore-shatter 0.55s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up,
+  .page-enter,
+  .indeterminate-bar,
+  .float-slow,
+  .ember-pulse,
+  .shimmer-text {
+    animation: none;
+  }
+}
+
+/* Settings > Appearance > Reduce motion. Spinners keep turning so busy
+   states still read as busy. */
+:root[data-reduce-motion] *:not(.animate-spin),
+:root[data-reduce-motion] *::before,
+:root[data-reduce-motion] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}
+
+/* ---- Settings page ------------------------------------------------------ */
+.settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    var(--color-accent) 0%,
+    var(--color-accent) var(--fill, 0%),
+    var(--color-bg-elevated) var(--fill, 0%)
+  );
+  outline: none;
+  cursor: pointer;
+}
+
+.settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--color-bg-card);
+  border: 3px solid var(--color-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  transition: transform 0.12s ease;
+}
+
+.settings-range:active::-webkit-slider-thumb {
+  transform: scale(1.15);
+}
+
+.settings-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}

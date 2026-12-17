@@ -1,0 +1,29 @@
+MogCraft / MogLauncher
+======================
+
+MogLauncher is part of the MogCraft ecosystem. It is a modified fork of
+Amethyst Launcher (https://github.com/3aiya/amethyst-launcher, source snapshot
+at commit 0fcd7dc), which is licensed under the MIT License.
+
+Original work:
+  Copyright (c) 2026 3aiya (Amethyst Launcher) - MIT License
+
+Modifications and additions:
+  Copyright (c) 2026 MogCraft - MIT License
+  - MogCraft branding, Ember/Verdant themes and redesigned launcher shell
+  - Ironbound first-party mining module (launcher UI, config sync and Fabric mod)
+  - Performance Lab presets and Modrinth performance mod stack installer
+  - Removal of third-party telemetry, admin service hooks, updater and
+    launcher-account system; the launcher is local-first
+  - Original code-drawn voxel artwork (no Mojang assets are bundled)
+
+The full MIT license text is in LICENSE. Both copyright notices must be
+preserved in redistributions.
+
+Third-party trademarks and services:
+  - "Minecraft" is a trademark of Mojang AB. MogLauncher is not affiliated
+    with, endorsed by, or associated with Mojang AB or Microsoft.
+  - Modrinth and CurseForge are services of their respective owners; content
+    downloaded through them belongs to its authors under their own licenses.
+  - Fonts: Outfit (SIL Open Font License 1.1) and Press Start 2P (SIL Open
+    Font License 1.1), distributed via @fontsource packages.

@@ -1,0 +1,45 @@
+{
+  "name": "moglauncher",
+  "version": "0.1.0",
+  "description": "MogLauncher — the fast, beautiful launcher for Minecraft: Java Edition by MogCraft",
+  "private": true,
+  "author": "MogCraft",
+  "license": "MIT",
+  "scripts": {
+    "dev:vite": "vite",
+    "dev:web": "vite --open",
+    "dev": "tauri dev",
+    "build:vite": "vite build",
+    "build:web": "vite build",
+    "build": "tauri build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.2.8",
+    "@fontsource/press-start-2p": "^5.2.7",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-dialog": "^2",
+    "@tauri-apps/plugin-shell": "^2",
+    "@tauri-apps/plugin-opener": "^2",
+    "framer-motion": "^12.42.2",
+    "lucide-react": "^1.24.0",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "skinview3d": "^3.4.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.2",
+    "@tauri-apps/cli": "^2",
+    "@types/node": "^26.1.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.3",
+    "tailwindcss": "^4.3.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.4"
+  },
+  "type": "module"
+}

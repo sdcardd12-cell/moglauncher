@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "ironbound",
+  "version": "${version}",
+  "name": "Ironbound",
+  "description": "MogCraft's first-party mining module: connected-ore vein mining with honest durability wear, extra iron yield and an ore magnet. Every rule is tuned from MogLauncher's Ironbound page and stored in config/ironbound.json.",
+  "authors": [
+    "MogCraft"
+  ],
+  "contact": {},
+  "license": "MIT",
+  "icon": "assets/ironbound/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "craft.mog.ironbound.IronboundMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

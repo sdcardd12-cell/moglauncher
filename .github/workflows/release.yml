@@ -1,0 +1,88 @@
+name: Release MogLauncher
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.platform }})
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # macOS: universal .dmg + .app bundle
+          - platform: macos-latest
+            args: "--bundles dmg"
+          # Windows: NSIS .exe installer
+          - platform: windows-latest
+            args: "--bundles nsis"
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Typecheck and build frontend
+        run: |
+          npm run typecheck
+          npm run build:vite
+
+      - name: Verify Ironbound mod jar is bundled
+        shell: bash
+        run: |
+          test -f src-tauri/resources/ironbound/ironbound-0.1.0.jar || {
+            echo "::error::Missing src-tauri/resources/ironbound/ironbound-0.1.0.jar - build mods/ironbound first (see README)."
+            exit 1
+          }
+
+      - name: Build and publish Tauri release
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Optional build-time configuration. Leave unset for local-first
+          # defaults (no Discord RPC, no Microsoft sign-in until configured).
+          MOG_MS_CLIENT_ID: ${{ vars.MOG_MS_CLIENT_ID }}
+          MOG_DISCORD_CLIENT_ID: ${{ vars.MOG_DISCORD_CLIENT_ID }}
+          CURSEFORGE_API_KEY: ${{ secrets.CURSEFORGE_API_KEY }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "MogLauncher ${{ github.ref_name }}"
+          releaseBody: |
+            MogLauncher ${{ github.ref_name }} — MogCraft's fast, sharp launcher for Minecraft: Java Edition.
+
+            **Highlights**
+            - Ironbound mining module (vein mining, durability rules, extra iron, ore magnet, live simulator)
+            - Performance Lab (Potato / Balanced / Turbo / Cinematic plans + Modrinth optimization stack)
+            - Ember, Daylight, Frost and Verdant themes; local-first with no telemetry
+
+            Windows: download the NSIS `.exe` installer.
+            macOS: download the `.dmg` (unsigned community build — right-click → Open on first launch).
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
